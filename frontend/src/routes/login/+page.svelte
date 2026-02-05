@@ -1,0 +1,209 @@
+<script>
+    import { authActions } from "$lib/stores/auth";
+    import { User, Lock, ArrowRight, UserPlus } from "lucide-svelte";
+    import { fade, fly } from "svelte/transition";
+
+    let username = "";
+    let password = "";
+    let error = "";
+    let loading = false;
+
+    async function handleLogin() {
+        if (!username || !password) return;
+        loading = true;
+        error = "";
+
+        try {
+            const res = await fetch("http://localhost:3000/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                authActions.login(data.user, data.token);
+                window.location.href =
+                    data.user.role === "admin" ? "/admin" : "/";
+            } else {
+                error = data.message;
+            }
+        } catch (err) {
+            error = "Error al conectar con el servidor.";
+        } finally {
+            loading = false;
+        }
+    }
+</script>
+
+<svelte:head>
+    <title>Acceso | CellStore Pro</title>
+</svelte:head>
+
+<div class="auth-page container small">
+    <div class="auth-card card" in:fly={{ y: 30, duration: 600 }}>
+        <header>
+            <div class="icon-box"><User size={32} /></div>
+            <h1>Bienvenido de <span>Nuevo</span></h1>
+            <p>Ingresa tus credenciales para continuar.</p>
+        </header>
+
+        <form on:submit|preventDefault={handleLogin}>
+            <div class="form-group">
+                <label for="username">Usuario</label>
+                <div class="input-wrapper">
+                    <User size={18} />
+                    <input
+                        type="text"
+                        id="username"
+                        bind:value={username}
+                        placeholder="Nombre de usuario"
+                        required
+                    />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Contraseña</label>
+                <div class="input-wrapper">
+                    <Lock size={18} />
+                    <input
+                        type="password"
+                        id="password"
+                        bind:value={password}
+                        placeholder="••••••••"
+                        required
+                    />
+                </div>
+            </div>
+
+            {#if error}
+                <p class="error-msg" transition:fade>{error}</p>
+            {/if}
+
+            <button type="submit" class="login-btn" disabled={loading}>
+                {#if loading}
+                    Iniciando...
+                {:else}
+                    Entrar ahora <ArrowRight size={20} />
+                {/if}
+            </button>
+        </form>
+
+        <footer class="auth-footer">
+            <p>¿No tienes una cuenta?</p>
+            <a href="/register" class="alt-link"
+                ><UserPlus size={16} /> Crear cuenta nueva</a
+            >
+        </footer>
+    </div>
+</div>
+
+<style>
+    .auth-page {
+        padding: 6rem 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 80vh;
+    }
+
+    .small {
+        max-width: 500px;
+    }
+
+    .auth-card {
+        padding: 4rem;
+        width: 100%;
+        border: 2px solid var(--primary);
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    .icon-box {
+        width: 70px;
+        height: 70px;
+        background: var(--primary);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+    }
+
+    h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+    }
+    h1 span {
+        color: var(--primary);
+    }
+    header p {
+        opacity: 0.6;
+        font-size: 0.9rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    .form-group label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+        opacity: 0.6;
+    }
+
+    .input-wrapper {
+        position: relative;
+    }
+    .input-wrapper :global(svg) {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0.4;
+    }
+    .input-wrapper input {
+        padding-left: 3rem;
+    }
+
+    .error-msg {
+        color: #e74c3c;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+
+    .login-btn {
+        width: 100%;
+        padding: 1.2rem;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    .auth-footer {
+        margin-top: 3rem;
+        text-align: center;
+        border-top: 1px solid var(--border-light);
+        padding-top: 2rem;
+    }
+    .auth-footer p {
+        font-size: 0.9rem;
+        opacity: 0.6;
+        margin-bottom: 0.5rem;
+    }
+    .alt-link {
+        color: var(--primary);
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>

@@ -1,0 +1,6 @@
+node_modules/
+.env
+src/uploads/*
+!src/uploads/.gitkeep
+package-lock.json
+check_schema.js
